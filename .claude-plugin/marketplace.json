@@ -1,0 +1,17 @@
+{
+  "name": "what-have-i-done-today",
+  "owner": {
+    "name": "netanelben"
+  },
+  "metadata": {
+    "description": "Daily changelog of your Claude Code sessions."
+  },
+  "plugins": [
+    {
+      "name": "what-have-i-done-today",
+      "source": "./",
+      "description": "A daily changelog of everything you did across your Claude Code sessions, grouped by project.",
+      "version": "1.0.0"
+    }
+  ]
+}
