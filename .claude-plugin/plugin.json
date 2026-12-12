@@ -1,6 +1,6 @@
 {
   "name": "what-have-i-done-today",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A daily changelog of everything you did across your Claude Code sessions, grouped by project.",
   "author": { "name": "netanelben" },
   "repository": "https://github.com/netanelben/what-have-i-done-today",

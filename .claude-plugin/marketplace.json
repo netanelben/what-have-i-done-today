@@ -11,7 +11,7 @@
       "name": "what-have-i-done-today",
       "source": "./",
       "description": "A daily changelog of everything you did across your Claude Code sessions, grouped by project.",
-      "version": "1.0.0"
+      "version": "1.1.0"
     }
   ]
 }
