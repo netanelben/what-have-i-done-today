@@ -2,7 +2,8 @@
 """Collect today's Claude Code activity per session from ~/.claude/projects transcripts.
 
 Usage: collect.py [YYYY-MM-DD]   (default: today, local time)
-Prints JSON: one entry per session that had activity on that day.
+Prints JSON: one entry per session that had activity on that day, each with
+its token usage (subagents included), plus `tokens_all_sessions` for the day.
 """
 import json, os, re, subprocess, sys, glob
 from datetime import datetime, date, timezone
@@ -48,10 +49,70 @@ def clean(text):
     return redact(re.sub(r"\s+", " ", text))[:300]
 
 
+USAGE_KEYS = {"input": "input_tokens", "output": "output_tokens",
+              "cache_write": "cache_creation_input_tokens", "cache_read": "cache_read_input_tokens"}
+
+
+def new_usage():
+    acc = {k: 0 for k in USAGE_KEYS}
+    acc.update(requests=0, by_model={})
+    return acc
+
+
+def add_usage(path, acc, seen):
+    """Add token usage of the day's API requests in one transcript file to acc.
+
+    A single response is written to the transcript several times (once per
+    content block), so each request is counted once by its request/message id.
+    """
+    for line in open(path, encoding="utf-8", errors="ignore"):
+        if '"usage"' not in line:
+            continue
+        try:
+            d = json.loads(line)
+        except Exception:
+            continue
+        msg = d.get("message") or {}
+        u = msg.get("usage")
+        if d.get("type") != "assistant" or not u or local_day(d.get("timestamp", "")) != day:
+            continue
+        key = (d.get("requestId"), msg.get("id"))
+        if key in seen:
+            continue
+        seen.add(key)
+        model = msg.get("model") or "unknown"
+        if model == "<synthetic>":
+            continue
+        m = acc["by_model"].setdefault(model, {k: 0 for k in USAGE_KEYS})
+        for k, src in USAGE_KEYS.items():
+            n = u.get(src) or 0
+            acc[k] += n
+            m[k] += n
+        acc["requests"] += 1
+
+
+def merge_usage(into, u):
+    for k in USAGE_KEYS:
+        into[k] += u[k]
+    into["requests"] += u["requests"]
+    for model, mu in u["by_model"].items():
+        m = into["by_model"].setdefault(model, {k: 0 for k in USAGE_KEYS})
+        for k in USAGE_KEYS:
+            m[k] += mu[k]
+
+
+day_usage = new_usage()
 sessions = []
 for path in glob.glob(os.path.join(root, "*", "*.jsonl")):
     if os.path.getmtime(path) < start_of_day:
         continue
+    # Tokens: the session itself plus any subagents it ran
+    usage, seen = new_usage(), set()
+    add_usage(path, usage, seen)
+    for sub in glob.glob(os.path.join(path[:-6], "subagents", "*.jsonl")):
+        if os.path.getmtime(sub) >= start_of_day:
+            add_usage(sub, usage, seen)
+    merge_usage(day_usage, usage)  # counted even for sessions skipped below
     s = {"session_id": os.path.basename(path)[:-6], "title": None, "cwd": None,
          "branch": None, "first": None, "last": None, "prompts": [],
          "files_edited": set(), "commits": [], "final_reply": None}
@@ -113,7 +174,9 @@ for path in glob.glob(os.path.join(root, "*", "*.jsonl")):
     s["project"] = ("(no folder)" if s["cwd"] and "scratch-workspaces" in s["cwd"]
                     else os.path.basename(s["cwd"] or "") or "?")
     s["prompts"] = s["prompts"][:15]
+    s["tokens"] = usage
     sessions.append(s)
 
 sessions.sort(key=lambda x: x["first"])
-print(json.dumps({"date": day.isoformat(), "sessions": sessions}, indent=1, ensure_ascii=False))
+print(json.dumps({"date": day.isoformat(), "tokens_all_sessions": day_usage,
+                  "sessions": sessions}, indent=1, ensure_ascii=False))
