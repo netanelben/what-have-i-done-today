@@ -6,7 +6,7 @@ reads your local session history and writes one section per project:
 what was added, changed, fixed or investigated, which commits landed, what
 is still in progress, and how many tokens each session used.
 
-```markdown
+
 ## Today — Wednesday, December 9
 
 ### ineedsite.com (12:36–16:18, `feature/domains-for-sale`)
@@ -15,13 +15,14 @@ is still in progress, and how many tokens each session used.
 Commits: `aa1eff0` Replace ipsignal.dev card with domains-for-sale section
 
 ### Tokens
+
 | Session | Requests | Input | Output | Cache write | Cache read |
-|---|---|---|---|---|---|
+| :--- | ---: | ---: | ---: | ---: | ---: |
 | ineedsite.com | 16 | 32 | 8.2k | 101k | 1.4M |
-| **Total (all sessions)** | 97 | 208 | 83k | 743k | 14.1M |
+| **Total (all sessions)** | **97** | **208** | **83k** | **743k** | **14.1M** |
 
 **Highlights:** Fixed Next.js security issues on 3 sites.
-```
+
 
 Works for other days too: "what did I do yesterday?", "standup notes for 2026-12-08".
 
